@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buste Appese con Petali e Stelle ✉️</title>
+<style>
+body {
+  margin:0;
+  height:100vh;
+  background: url('Luna.png') center/cover no-repeat;
+  font-family: Georgia, serif;
+  overflow:hidden;
+  position:relative;
+}
+
+/* TEXTURE LUMINOSA */
+body::before {
+  content:"";
+  position:absolute; top:0; left:0;
+  width:100%; height:100%;
+  background: url('texture-luminosa.png') repeat;
+  opacity:0.08;
+  z-index:-2;
+  animation: moveTexture 30s linear infinite;
+}
+@keyframes moveTexture {0% { background-position:0 0; } 100% { background-position:1000px 500px; }}
+
+/* OVERLAY SCURO */
+body::after {
+  content:"";
+  position:absolute; top:0; left:0;
+  width:100%; height:100%;
+  background: rgba(0,0,0,0.35);
+  z-index:-1;
+}
+
+/* LOCK SCREEN */
+.lock {
+  display:flex; flex-direction:column; align-items:center;
+  color:white; text-align:center; z-index:10;
+}
+input { padding:10px; border:none; border-radius:5px; margin-top:15px; text-align:center; }
+button { margin-top:10px; padding:8px 18px; border:none; background:#ff4d6d; color:white; border-radius:5px; cursor:pointer; }
+
+/* BIGLIETTINO NERO */
+.card {
+  width:320px; height:220px;
+  background:#111;
+  border-radius:20px;
+  color:silver;
+  font-family:'Georgia', serif;
+  font-size:18px;
+  line-height:1.6;
+  padding:25px;
+  position:absolute; top:50%; left:50%;
+  transform: translate(-50%, -50%) scale(0);
+  opacity:0;
+  box-shadow:0 20px 50px rgba(0,0,0,0.7);
+  z-index:20;
+  transition: transform 0.5s, opacity 0.5s;
+}
+.card.active { transform: translate(-50%, -50%) scale(1); opacity:1; }
+
+/* CURSOR */
+.cursor{ display:inline-block; width:2px; background:silver; animation:blink 1s infinite; }
+@keyframes blink{50%{opacity:0;}}
+
+/* CONTAINER BUSTE */
+.envelope-container {
+  position:absolute;
+  z-index:2;
+}
+
+/* FILO LUMINOSO PUNTO FISSO */
+.envelope-container::before {
+  content:"";
+  position:absolute;
+  top:0;
+  left:50%;
+  transform: translateX(-50%);
+  width:2px;
+  height:40px;
+  background: linear-gradient(to bottom, rgba(255,215,0,0.8), rgba(255,215,0,0));
+  border-radius:1px;
+  z-index:1;
+}
+
+/* BUSTE ✉️ */
+.envelope {
+  font-size:100px;
+  position:relative;
+  margin-top:40px;
+  cursor:pointer;
+  transform-origin: top center;
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:flex-start;
+}
+.envelope.swing { animation: swing 3s ease-in-out infinite alternate; }
+@keyframes swing{0%{transform: rotate(-8deg);}50%{transform: rotate(8deg);}100%{transform: rotate(-8deg);}}
+
+/* PETALI */
+.petal { position:absolute; border-radius: 40% 60% 70% 30% / 30% 50% 50% 70%; pointer-events:none; opacity:0.85; transform: rotate(0deg); }
+
+/* STELLE */
+.star { position:absolute; border-radius:50%; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<div class="lock" id="lock">
+  <h2>Hai ricevuto qualcosa ✉️❤️</h2>
+  <p>Inserisci la nostra data</p>
+  <input type="password" id="password" placeholder="GGMMYYYY">
+  <button onclick="checkPassword()">Apri</button>
+</div>
+
+<div id="envelopes"></div>
+
+<div class="card" id="card">
+  <span id="cardText"></span><span class="cursor"></span>
+</div>
+
+<audio id="music" src="music.mp3" loop></audio>
+
+<script>
+const correctPassword = "13072025";
+const thoughts = [
+  "Ti amo perché sei tanto stupida quanto lo sono io. ❤️",
+  "Ti amo perchè mi fai sempre piangere dal ridere. ❤️",
+  "Ti amo perché quando sono assieme a te il tempo sembra infinito. ❤️",
+  "Ti amo perché sei l'unica persona che mi fa star davvero bene. ❤️",
+  "Ti amo oggi, domani, e per sempre. ❤️"
+];
+
+function checkPassword(){
+  const userInput = document.getElementById("password").value;
+  if(userInput===correctPassword){
+    document.getElementById("lock").style.display='none';
+    document.getElementById("music").play();
+    createEnvelopes();
+    startPetals();
+    startStars();
+  } else alert("Non è la data giusta ❤️");
+}
+
+/* POSIZIONI BUSTE DISTRIBUITE LATERALMENTE E SOPRA */
+const envelopePositions = [
+  {top:5,left:5},{top:15,left:75},{top:40,left:10},{top:50,left:65},{top:30,left:35}
+];
+
+function createEnvelopes(){
+  const containerEl = document.getElementById('envelopes');
+  envelopePositions.forEach((pos,i)=>{
+    const container = document.createElement('div');
+    container.classList.add('envelope-container');
+    container.style.top = pos.top + "%";
+    container.style.left = pos.left + "%";
+
+    const env = document.createElement('div');
+    env.classList.add('envelope','swing');
+    env.dataset.index = i;
+    const emoji = document.createElement('div');
+    emoji.innerText = "✉️";
+    env.appendChild(emoji);
+
+    container.appendChild(env);
+    containerEl.appendChild(container);
+
+    env.addEventListener('click', openEnvelope);
+  });
+}
+
+function openEnvelope(e){ showCard(thoughts[e.currentTarget.dataset.index]); }
+
+function showCard(text){
+  const card = document.getElementById('card');
+  const cardText = document.getElementById('cardText');
+  cardText.innerHTML = "";
+  let i=0;
+  card.classList.add('active');
+  function typeWriter(){
+    if(i<text.length){
+      cardText.innerHTML+=text.charAt(i);
+      i++;
+      setTimeout(typeWriter,35);
+    }
+  }
+  typeWriter();
+}
+
+/* PETALI FLOTANTI CONTINUI */
+function createPetal(){
+  const petal = document.createElement("div");
+  petal.classList.add("petal");
+  const colors = ["#ff1a1a","#ffcccc","#ffffff"];
+  const c1 = colors[Math.floor(Math.random()*colors.length)];
+  const c2 = colors[Math.floor(Math.random()*colors.length)];
+  petal.style.background = `linear-gradient(180deg, ${c1} 0%, ${c2} 70%)`;
+
+  const width = 20 + Math.random()*15;
+  const height = 35 + Math.random()*20;
+  petal.style.width = width+"px";
+  petal.style.height = height+"px";
+
+  petal.style.top = Math.random()*window.innerHeight+"px";
+  petal.style.left = "-40px";
+  document.body.appendChild(petal);
+
+  const speed = 2 + Math.random()*2;
+  const amplitude = 10 + Math.random()*15;
+  const startTop = parseFloat(petal.style.top);
+  let left = -40;
+  const rotationSpeed = (Math.random()*2-1)*0.5;
+
+  const interval = setInterval(()=>{
+    left += speed;
+    petal.style.left = left+"px";
+    petal.style.top = startTop + Math.sin(left/80)*amplitude+"px";
+    petal.style.transform = `rotate(${left*rotationSpeed}deg)`;
+    if(left>window.innerWidth+40){ clearInterval(interval); petal.remove(); }
+  },20);
+}
+
+function startPetals(){
+  setInterval(createPetal, 400); // crea petalo ogni 400ms in continuazione
+}
+
+/* POLVERE DI STELLE */
+function createStar(){
+  const star = document.createElement("div");
+  star.classList.add("star");
+  const size = 2 + Math.random()*3;
+  star.style.width = size+"px";
+  star.style.height = size+"px";
+  star.style.background="white";
+  star.style.opacity = 0.5 + Math.random()*0.5;
+  star.style.top = Math.random()*window.innerHeight+"px";
+  star.style.left = Math.random()*window.innerWidth+"px";
+  document.body.appendChild(star);
+
+  let angle = Math.random()*Math.PI*2;
+  const speed = 0.01 + Math.random()*0.02;
+  function animate(){
+    angle += speed;
+    star.style.transform = `translateX(${Math.sin(angle)*10}px) translateY(${Math.sin(angle*1.5)*5}px)`;
+    requestAnimationFrame(animate);
+  }
+  animate();
+}
+function startStars(){
+  for(let i=0;i<30;i++){ setTimeout(createStar,i*200); }
+}
+</script>
+</body>
+</html>
+
+
+
